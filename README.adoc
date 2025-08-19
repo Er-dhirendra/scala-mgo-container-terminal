@@ -1,12 +1,4 @@
-= Container Yard Optimization System
-Author Name
-2025-08-14
-Here’s an updated **`README.adoc`**, now summarizing the Medium article you referenced—**“Event‑Driven Architecture for Real‑time Yard Management: Building a Smart Container Terminal”**—and highlighting how the event-driven approach could enrich your current implementation.
-
-
 == Smart Container Yard Optimization System
-Author Name
-2025-08-15
 
 == Overview
 
@@ -99,19 +91,17 @@ object TerminalExample extends App {
 }
 ----
 
----
+[cols="1,3", options="header"]
+|===
+| Module                   | Purpose
 
-== Summary Table
+| `model`                 | Defines core data structures
+| `datapreparations`      | Generates test yard and requests
+| `utils.YardOptimization`| Contains optimization logic via NSGA‑II
+| `TerminalExample`       | Brings everything together
+| *EDA (future)*          | Enables real-time, scalable, event-driven yard management
+|===
 
-| Module                      | Purpose                                   |
-|-----------------------------|-------------------------------------------|
-| `model`                     | Defines core data structures               |
-| `datapreparations`          | Generates test yard and requests           |
-| `utils.YardOptimization`    | Contains optimization logic via NSGA‑II    |
-| `TerminalExample`           | Brings everything together                 |
-| **EDA (future)**            | Enables real-time, scalable, event-driven yard management |
-
----
 
 :toc:
 :toclevels: 2
