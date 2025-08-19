@@ -1,0 +1,755 @@
+= Container Yard Optimization System
+Author Name
+2025-08-14
+Here’s an updated **`README.adoc`**, now summarizing the Medium article you referenced—**“Event‑Driven Architecture for Real‑time Yard Management: Building a Smart Container Terminal”**—and highlighting how the event-driven approach could enrich your current implementation.
+
+
+== Smart Container Yard Optimization System
+Author Name
+2025-08-15
+
+== Overview
+
+This project simulates and optimizes container placement within a yard using Scala and a custom evolutionary algorithm. It includes:
+
+* Domain Models (`model`): `Container`, `Yard`, `Stack`, `Bay`, `Block`, `Location`, etc.
+* Yard Generation (`datapreparations`): Random yard creation and container request generation.
+* Optimization Logic (`utils`): A fitness-based NSGA‑II approach to select placement per container.
+* Terminal Example (`TerminalExample.scala`): Orchestrates yard creation, placement requests, optimization, and updates.
+
+---
+
+== Event-Driven Architecture (EDA) — Enhancing Real‑Time Optimization
+
+This section draws inspiration from the article "Event‑Driven Architecture for Real‑time Yard Management: Building a Smart Container Terminal" (Carlos Ortiz Urshela, Feb 3, 2025) :contentReference[oaicite:0]{index=0}.
+
+=== Key Concepts
+
+Container terminal operations are highly dynamic—containers arrive, move, depart, and reefer units require monitoring—increasing complexity. Traditional synchronous handling often fails to keep pace as the yard state evolves continually :contentReference[oaicite:1]{index=1}.
+
+Event-driven architecture (EDA) solves this by treating each change as a discrete event, enabling real-time responsiveness, scalability, and composability. Key event types include:
+
+* **Container Lifecycle Events**: `ContainerArrived`, `ContainerPositionAssigned`, `ContainerPositioned`, `ContainerMoved`, `ContainerDeparted`, and more.
+* **Block Management Events**: `BlockCapacityThresholdReached`, `BlockMaintenanceScheduled`, `BlockStatusChanged`.
+* **Optimization Events**: `OptimizationRequested`, `ReshuffleRecommended`, `OptimizationCompleted`.
+
+These events allow the system to react immediately to changes—triggering optimization, placement, reshuffling, or alerts—as needed :contentReference[oaicite:2]{index=2}.
+
+=== Advantages of Applying EDA
+
+* **Intelligent Yard Monitoring**
+Continuous analysis of event streams enables automatic recommendations for reshuffling, block utilization adjustments, and special container handling :contentReference[oaicite:3]{index=3}.
+
+* **Predictive & Adaptive Operations**
+The system can evolve using event patterns to anticipate capacity needs, optimize reefer placements, or react to equipment and weather disruptions :contentReference[oaicite:4]{index=4}.
+
+* **Scalability & Resilience**
+Event-based, asynchronous processing allows horizontal scaling, fault tolerance, and decoupled components—crucial in unpredictable yard environments :contentReference[oaicite:5]{index=5}.
+
+* **Operational Visibility & Auditability**
+Every yard state change is captured as an event, enabling real-time monitoring and a complete audit trail :contentReference[oaicite:6]{index=6}.
+
+* **Modular Evolution**
+With events as core building blocks, new services (e.g. ML optimization, visualization dashboards) can plug in seamlessly without disrupting existing flows :contentReference[oaicite:7]{index=7}.
+
+---
+
+== Integrating EDA into This Project
+
+Here’s how you could evolve the current system toward an event-driven model:
+
+[source,scala]
+----
+object Events {
+  case class ContainerArrived(req: Container, timestamp: Long)
+  case class OptimizationRequested(req: Container, timestamp: Long)
+  case class PositionAssigned(req: Container, loc: Location, score: Double, timestamp: Long)
+  case class ContainerPlaced(req: Container, loc: Location, timestamp: Long)
+  // Extend with ContainerMoved, ReshuffleSuggested, BlockStatusChanged, etc.
+}
+----
+
+Possible event flow:
+
+1. A `ContainerArrived` event triggers optimization with `OptimizationRequested`.
+2. Once the best location is selected, a `PositionAssigned` event is emitted.
+3. After placement, a `ContainerPlaced` event records the change.
+4. Event listeners can react to these, e.g., triggering reshuffles, visual updates, or ML-based predictions.
+
+---
+
+== How to Run `TerminalExample`
+
+[source,scala]
+----
+import datapreparations.{ContainerRequestGenerator, YardBuilder}
+import model.Yard
+import utils.YardOptimization
+
+object TerminalExample extends App {
+  val yard: Yard = YardBuilder.createYard()
+  println(s"Created yard: ${yard.yardName} with ${yard.blocks.size} blocks")
+  YardBuilder.printYard(yard)
+
+  val requests = ContainerRequestGenerator.generateRequests()
+  requests.foreach { request =>
+    val loc = YardOptimization.runOptimization(yard, Nil, request)
+    YardBuilder.applyPlacement(yard, request, loc)
+  }
+}
+----
+
+---
+
+== Summary Table
+
+| Module                      | Purpose                                   |
+|-----------------------------|-------------------------------------------|
+| `model`                     | Defines core data structures               |
+| `datapreparations`          | Generates test yard and requests           |
+| `utils.YardOptimization`    | Contains optimization logic via NSGA‑II    |
+| `TerminalExample`           | Brings everything together                 |
+| **EDA (future)**            | Enables real-time, scalable, event-driven yard management |
+
+---
+
+:toc:
+:toclevels: 2
+
+== Overview
+
+This project simulates and optimizes the placement of shipping containers within a container yard. It leverages Scala-based models to represent containers, stacks, bays, blocks, and the yard itself, alongside an optimization algorithm that finds the best location to place incoming containers according to defined criteria and restrictions.
+
+== Project Structure
+
+[source,plaintext]
+----
+model/
+  Contains domain models such as Container, ContainerSize, ContainerType, ContainerStatus, Location, Stack, Bay, Block, and Yard.
+
+datapreparations/
+  Responsible for yard and container data generation, including:
+  - YardBuilder: Builds a sample yard with blocks, bays, stacks, and containers.
+  - ContainerRequestGenerator: Generates container placement requests (not fully shown in the snippet).
+
+utils/
+  YardOptimization:
+  - Provides the core optimization algorithm using an evolutionary approach (NSGA-II) to find optimal container placement locations.
+  - Evaluates fitness based on tier preference, distance to gate, and container weight penalties.
+
+TerminalExample.scala
+  - Entry point demonstrating the use of YardBuilder, ContainerRequestGenerator, and YardOptimization to create a yard, generate container requests, optimize their placement, and update the yard accordingly.
+----
+
+== How It Works
+
+1. **Yard Creation**
+The yard is created with multiple blocks, each containing bays and stacks of containers. This is done by `YardBuilder.createYard()`.
+
+2. **Request Generation**
+Container requests are generated, representing new containers to be placed in the yard (`ContainerRequestGenerator.generateRequests()`).
+
+3. **Optimization**
+For each container request, the system:
+- Finds all valid locations in the yard respecting yard restrictions.
+- Calculates a fitness score for each location considering:
+- The tier level (prefer lower).
+- Distance to the gate (prefer closer).
+- Weight penalties for placing heavy containers higher.
+- Uses the NSGA-II evolutionary algorithm to select the best placement.
+
+4. **Placement**
+The selected location is then updated in the yard by placing the container on top of the corresponding stack.
+
+5. **Output**
+The system prints the yard layout before placement, optimization details for each container, and updated stacks after placement.
+
+== Usage
+
+To run the terminal example:
+
+[source,scala]
+----
+import datapreparations.{ContainerRequestGenerator, YardBuilder}
+import model.Yard
+import utils.YardOptimization
+
+object TerminalExample extends App {
+  val yard: Yard = YardBuilder.createYard()
+  val allRequests = ContainerRequestGenerator.generateRequests()
+  println(s"Created yard: ${yard.yardName} with ${yard.blocks.size} blocks")
+  YardBuilder.printYard(yard)
+
+  allRequests.foreach { request =>
+    val loc = YardOptimization.runOptimization(yard = yard, restrictions = Nil, request)
+    YardBuilder.applyPlacement(yard, request, loc)
+  }
+}
+----
+
+== Requirements
+
+- Scala 2.13+ or compatible version
+- sbt for build and running
+- Dependencies for evolutionary algorithms (mgo.evolution library) and your own project libraries
+
+== Extending
+
+- Add new container types or sizes by extending `ContainerType` and `ContainerSize`.
+- Customize yard restrictions to better simulate real yard constraints.
+- Improve fitness functions in `YardOptimization` for more complex placement logic.
+- Integrate real data sources for yard layout and container requests.
+
+== License
+
+Specify your license here.
+
+
+
+
+@startuml
+
+    title Yard Optimization Flow
+
+    package "Model" {
+        class Container {
+        - containerNumber: String
+        - grossWeight: Double
+        - netWeight: Double
+        - containerType: ContainerType
+        - containerSize: ContainerSize
+        - containerStatus: ContainerStatus
+        }
+
+    class Location {
+        - block: Int
+        - bay: Int
+        - stack: Int
+        - tier: Int
+    }
+
+    class CHE {
+        - id: String
+        - speed: Double
+        - capacity: Int
+    }
+
+    class YardRestriction {
+        - block: Int
+        - bay: Int
+        - stack: Int
+        - maxTier: Int
+    }
+
+    class Allocation {
+        - block: Int
+        - bay: Int
+        - stack: Int
+        - containerType: ContainerType
+        - containerSize: ContainerSize
+    }
+
+    class Stack {
+        - stack: Int
+        - containers: List<Container>
+    }
+
+    class Bay {
+        - bay: Int
+        - stacks: Map<String, Stack>
+    }
+
+    class Block {
+        - block: Int
+        - bays: Map<String, Bay>
+    }
+
+    class Yard {
+        - yardName: String
+        - blocks: Map<String, Block>
+    }
+}
+
+    package "utils" {
+    class YardOptimization {
+    + validLocations(yard, restrictions, request)
+    + isValidStacking(stack, request, restriction)
+    + fitnessFromLocation(loc, container)
+    + calculateDistanceToGate(loc)
+    + score(fitness)
+    + runOptimization(yard, restrictions, request)
+    }
+    }
+
+    package "datapreparations" {
+    class YardBuilder {
+    + createYard()
+    + generateContainer()
+    + generateStack()
+    + generateBay()
+    + generateBlock()
+    + printYard(yard)
+    + applyPlacement(yard, container, loc)
+    }
+    }
+
+    Container --> ContainerType
+    Container --> ContainerSize
+    Container --> ContainerStatus
+    Stack --> Container
+    Bay --> Stack
+    Block --> Bay
+    Yard --> Block
+
+    YardOptimization --> Yard
+    YardOptimization --> YardRestriction
+    YardOptimization --> Container
+    YardOptimization --> Location
+    YardOptimization --> Stack
+
+    YardBuilder --> Yard
+    YardBuilder --> Container
+    YardBuilder --> Location
+
+
+
+
+    actor User
+
+    package "TerminalExample" {
+    object TerminalExample {
+    + main()
+    }
+    }
+
+    package "datapreparations" {
+    class YardBuilder {
+    + createYard()
+    + printYard(yard)
+    + applyPlacement(yard, container, loc)
+    }
+    class ContainerRequestGenerator {
+    + generateRequests()
+    }
+    }
+
+    package "model" {
+    class Yard
+    class Container
+    }
+
+    package "utils" {
+    class YardOptimization {
+    + runOptimization(yard, restrictions, request)
+    }
+    }
+
+    User --> TerminalExample : runs
+
+    TerminalExample --> YardBuilder : createYard()
+    TerminalExample --> ContainerRequestGenerator : generateRequests()
+    TerminalExample --> YardBuilder : printYard(yard)
+    TerminalExample --> YardOptimization : runOptimization(yard, restrictions, request)
+    TerminalExample --> YardBuilder : applyPlacement(yard, container, loc)
+
+    YardBuilder --> Yard
+    ContainerRequestGenerator --> Container
+    YardOptimization --> Yard
+    YardOptimization --> Container
+
+@enduml
+
+== Container Optimization Output
+:source-highlighter: rouge
+:toc:
+:toclevels: 2
+:sectnums:
+
+[source,console]
+----
+Created yard: Testing with 3 blocks
+📦 Yard: Testing
+  🧱 Block: Block-0
+    🛤️ Bay: Bay-0
+      🧊 Stack: Stack-0 (3 container(s))
+        ▪ Tier 1 → C0001    | Import  | FortyFoot  | 2201.0 kg gross
+        ▪ Tier 2 → C0002    | Import  | FortyFoot  | 2202.0 kg gross
+        ▪ Tier 3 → C0003    | Import  | FortyFoot  | 2203.0 kg gross
+      🧊 Stack: Stack-2 (1 container(s))
+        ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+    🛤️ Bay: Bay-2
+      🧊 Stack: Stack-0 (5 container(s))
+        ▪ Tier 1 → C0001    | Import  | TwentyFoot | 2201.0 kg gross
+        ▪ Tier 2 → C0002    | Import  | TwentyFoot | 2202.0 kg gross
+        ▪ Tier 3 → C0003    | Import  | TwentyFoot | 2203.0 kg gross
+        ▪ Tier 4 → C0004    | Import  | TwentyFoot | 2204.0 kg gross
+        ▪ Tier 5 → C0005    | Import  | TwentyFoot | 2205.0 kg gross
+      🧊 Stack: Stack-1 (2 container(s))
+        ▪ Tier 1 → C0011    | Import  | TwentyFoot | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Import  | TwentyFoot | 2212.0 kg gross
+      🧊 Stack: Stack-2 (3 container(s))
+        ▪ Tier 1 → C0021    | Import  | TwentyFoot | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Import  | TwentyFoot | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Import  | TwentyFoot | 2223.0 kg gross
+    🛤️ Bay: Bay-3
+      (Empty bay)
+    🛤️ Bay: Bay-5
+      🧊 Stack: Stack-1 (4 container(s))
+        ▪ Tier 1 → C0011    | Import  | FortyFiveFoot | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Import  | FortyFiveFoot | 2212.0 kg gross
+        ▪ Tier 3 → C0013    | Import  | FortyFiveFoot | 2213.0 kg gross
+        ▪ Tier 4 → C0014    | Import  | FortyFiveFoot | 2214.0 kg gross
+      🧊 Stack: Stack-2 (5 container(s))
+        ▪ Tier 1 → C0021    | Import  | FortyFiveFoot | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Import  | FortyFiveFoot | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Import  | FortyFiveFoot | 2223.0 kg gross
+        ▪ Tier 4 → C0024    | Import  | FortyFiveFoot | 2224.0 kg gross
+        ▪ Tier 5 → C0025    | Import  | FortyFiveFoot | 2225.0 kg gross
+  🧱 Block: Block-1
+    🛤️ Bay: Bay-0
+      🧊 Stack: Stack-0 (1 container(s))
+        ▪ Tier 1 → C0001    | Export  | FortyFoot  | 2201.0 kg gross
+      🧊 Stack: Stack-1 (2 container(s))
+        ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+    🛤️ Bay: Bay-2
+      (Empty bay)
+    🛤️ Bay: Bay-3
+      🧊 Stack: Stack-1 (4 container(s))
+        ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+        ▪ Tier 3 → C0013    | Export  | FortyFoot  | 2213.0 kg gross
+        ▪ Tier 4 → C0014    | Export  | FortyFoot  | 2214.0 kg gross
+      🧊 Stack: Stack-2 (5 container(s))
+        ▪ Tier 1 → C0021    | Export  | FortyFoot  | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Export  | FortyFoot  | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Export  | FortyFoot  | 2223.0 kg gross
+        ▪ Tier 4 → C0024    | Export  | FortyFoot  | 2224.0 kg gross
+        ▪ Tier 5 → C0025    | Export  | FortyFoot  | 2225.0 kg gross
+    🛤️ Bay: Bay-5
+      🧊 Stack: Stack-0 (5 container(s))
+        ▪ Tier 1 → C0001    | Export  | FortyFiveFoot | 2201.0 kg gross
+        ▪ Tier 2 → C0002    | Export  | FortyFiveFoot | 2202.0 kg gross
+        ▪ Tier 3 → C0003    | Export  | FortyFiveFoot | 2203.0 kg gross
+        ▪ Tier 4 → C0004    | Export  | FortyFiveFoot | 2204.0 kg gross
+        ▪ Tier 5 → C0005    | Export  | FortyFiveFoot | 2205.0 kg gross
+      🧊 Stack: Stack-1 (5 container(s))
+        ▪ Tier 1 → C0011    | Export  | FortyFiveFoot | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Export  | FortyFiveFoot | 2212.0 kg gross
+        ▪ Tier 3 → C0013    | Export  | FortyFiveFoot | 2213.0 kg gross
+        ▪ Tier 4 → C0014    | Export  | FortyFiveFoot | 2214.0 kg gross
+        ▪ Tier 5 → C0015    | Export  | FortyFiveFoot | 2215.0 kg gross
+      🧊 Stack: Stack-2 (5 container(s))
+        ▪ Tier 1 → C0021    | Export  | FortyFiveFoot | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Export  | FortyFiveFoot | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Export  | FortyFiveFoot | 2223.0 kg gross
+        ▪ Tier 4 → C0024    | Export  | FortyFiveFoot | 2224.0 kg gross
+        ▪ Tier 5 → C0025    | Export  | FortyFiveFoot | 2225.0 kg gross
+  🧱 Block: Block-2
+    🛤️ Bay: Bay-0
+      🧊 Stack: Stack-0 (5 container(s))
+        ▪ Tier 1 → C0001    | Import  | FortyFoot  | 2201.0 kg gross
+        ▪ Tier 2 → C0002    | Import  | FortyFoot  | 2202.0 kg gross
+        ▪ Tier 3 → C0003    | Import  | FortyFoot  | 2203.0 kg gross
+        ▪ Tier 4 → C0004    | Import  | FortyFoot  | 2204.0 kg gross
+        ▪ Tier 5 → C0005    | Import  | FortyFoot  | 2205.0 kg gross
+      🧊 Stack: Stack-1 (5 container(s))
+        ▪ Tier 1 → C0011    | Import  | FortyFoot  | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Import  | FortyFoot  | 2212.0 kg gross
+        ▪ Tier 3 → C0013    | Import  | FortyFoot  | 2213.0 kg gross
+        ▪ Tier 4 → C0014    | Import  | FortyFoot  | 2214.0 kg gross
+        ▪ Tier 5 → C0015    | Import  | FortyFoot  | 2215.0 kg gross
+      🧊 Stack: Stack-2 (3 container(s))
+        ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Import  | FortyFoot  | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Import  | FortyFoot  | 2223.0 kg gross
+    🛤️ Bay: Bay-2
+      🧊 Stack: Stack-1 (3 container(s))
+        ▪ Tier 1 → C0011    | Import  | TwentyFoot | 2211.0 kg gross
+        ▪ Tier 2 → C0012    | Import  | TwentyFoot | 2212.0 kg gross
+        ▪ Tier 3 → C0013    | Import  | TwentyFoot | 2213.0 kg gross
+      🧊 Stack: Stack-2 (4 container(s))
+        ▪ Tier 1 → C0021    | Import  | TwentyFoot | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Import  | TwentyFoot | 2222.0 kg gross
+        ▪ Tier 3 → C0023    | Import  | TwentyFoot | 2223.0 kg gross
+        ▪ Tier 4 → C0024    | Import  | TwentyFoot | 2224.0 kg gross
+    🛤️ Bay: Bay-3
+      🧊 Stack: Stack-1 (1 container(s))
+        ▪ Tier 1 → C0011    | Import  | FortyFoot  | 2211.0 kg gross
+      🧊 Stack: Stack-2 (2 container(s))
+        ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+        ▪ Tier 2 → C0022    | Import  | FortyFoot  | 2222.0 kg gross
+    🛤️ Bay: Bay-5
+      (Empty bay)
+
+❌ No valid positions found for container I0001.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+❌ No valid positions found for container I0002.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+❌ No valid positions found for container E0002.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : E0006
+   ▪ Type       : Export
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2205.00 kg
+
+✅ Found 4 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: E0006
+   📍 Location : Block 1, Bay 0, Stack 1, Tier 4
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   4.00
+     • Distance to Gate     : 101.00
+     • Weight Placement Pen.: 8820.00
+   📈 Total Score (Lower is Better):  5.892
+
+📦 Stack BEFORE placement at Block 1, Bay 0, Stack 1, Tier 4:
+   ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+📦 Stack AFTER placement at Block 1, Bay 0, Stack 1, Tier 4:
+   ▪ Tier 1 → E0006    | Export  | FortyFoot  | 2205.0 kg gross
+   ▪ Tier 2 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 3 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+🔍 Starting optimization for container:
+   ▪ Number     : E0009
+   ▪ Type       : Export
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2194.00 kg
+
+✅ Found 8 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: E0009
+   📍 Location : Block 1, Bay 0, Stack 1, Tier 2
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   2.00
+     • Distance to Gate     : 101.00
+     • Weight Placement Pen.: 4388.00
+   📈 Total Score (Lower is Better):  3.449
+
+📦 Stack BEFORE placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+📦 Stack AFTER placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → E0009    | Export  | FortyFoot  | 2194.0 kg gross
+   ▪ Tier 2 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 3 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+❌ No valid positions found for container I0009.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : E0010
+   ▪ Type       : Export
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2172.00 kg
+
+✅ Found 8 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: E0010
+   📍 Location : Block 1, Bay 0, Stack 1, Tier 2
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   2.00
+     • Distance to Gate     : 101.00
+     • Weight Placement Pen.: 4344.00
+   📈 Total Score (Lower is Better):  3.444
+
+📦 Stack BEFORE placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+📦 Stack AFTER placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → E0010    | Export  | FortyFoot  | 2172.0 kg gross
+   ▪ Tier 2 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 3 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+❌ No valid positions found for container E0003.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+❌ No valid positions found for container I0006.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : E0007
+   ▪ Type       : Export
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2134.00 kg
+
+✅ Found 8 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: E0007
+   📍 Location : Block 1, Bay 0, Stack 1, Tier 2
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   2.00
+     • Distance to Gate     : 101.00
+     • Weight Placement Pen.: 4268.00
+   📈 Total Score (Lower is Better):  3.437
+
+📦 Stack BEFORE placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+📦 Stack AFTER placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → E0007    | Export  | FortyFoot  | 2134.0 kg gross
+   ▪ Tier 2 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 3 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+❌ No valid positions found for container E0005.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : I0007
+   ▪ Type       : Import
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2191.00 kg
+
+✅ Found 15 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: I0007
+   📍 Location : Block 0, Bay 0, Stack 2, Tier 1
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   1.00
+     • Distance to Gate     :   2.00
+     • Weight Placement Pen.: 2191.00
+   📈 Total Score (Lower is Better):  1.239
+
+📦 Stack BEFORE placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+📦 Stack AFTER placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → I0007    | Import  | FortyFoot  | 2191.0 kg gross
+   ▪ Tier 2 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+🔍 Starting optimization for container:
+   ▪ Number     : I0008
+   ▪ Type       : Import
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2221.00 kg
+
+✅ Found 9 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: I0008
+   📍 Location : Block 0, Bay 0, Stack 2, Tier 3
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   3.00
+     • Distance to Gate     :   2.00
+     • Weight Placement Pen.: 6663.00
+   📈 Total Score (Lower is Better):  3.686
+
+📦 Stack BEFORE placement at Block 0, Bay 0, Stack 2, Tier 3:
+   ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+📦 Stack AFTER placement at Block 0, Bay 0, Stack 2, Tier 3:
+   ▪ Tier 1 → I0008    | Import  | FortyFoot  | 2221.0 kg gross
+   ▪ Tier 2 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+🔍 Starting optimization for container:
+   ▪ Number     : I0004
+   ▪ Type       : Import
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2124.00 kg
+
+✅ Found 15 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: I0004
+   📍 Location : Block 0, Bay 0, Stack 2, Tier 1
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   1.00
+     • Distance to Gate     :   2.00
+     • Weight Placement Pen.: 2124.00
+   📈 Total Score (Lower is Better):  1.232
+
+📦 Stack BEFORE placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+📦 Stack AFTER placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → I0004    | Import  | FortyFoot  | 2124.0 kg gross
+   ▪ Tier 2 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+❌ No valid positions found for container I0010.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : E0001
+   ▪ Type       : Export
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2115.00 kg
+
+✅ Found 8 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: E0001
+   📍 Location : Block 1, Bay 0, Stack 1, Tier 2
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   2.00
+     • Distance to Gate     : 101.00
+     • Weight Placement Pen.: 4230.00
+   📈 Total Score (Lower is Better):  3.433
+
+📦 Stack BEFORE placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 2 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+📦 Stack AFTER placement at Block 1, Bay 0, Stack 1, Tier 2:
+   ▪ Tier 1 → E0001    | Export  | FortyFoot  | 2115.0 kg gross
+   ▪ Tier 2 → C0011    | Export  | FortyFoot  | 2211.0 kg gross
+   ▪ Tier 3 → C0012    | Export  | FortyFoot  | 2212.0 kg gross
+
+❌ No valid positions found for container E0004.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+❌ No valid positions found for container E0008.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+❌ No valid positions found for container I0003.
+
+❌ Could not find stack at Block -1, Bay -1, Stack -1, Tier -1 — returning original yard.
+
+🔍 Starting optimization for container:
+   ▪ Number     : I0005
+   ▪ Type       : Import
+   ▪ Size       : FortyFoot
+   ▪ GrossWeight: 2119.00 kg
+
+✅ Found 15 candidate positions.
+
+🏆 Best Placement Found:
+   📦 Container: I0005
+   📍 Location : Block 0, Bay 0, Stack 2, Tier 1
+   📊 Fitness Breakdown:
+     • Tier Penalty         :   1.00
+     • Distance to Gate     :   2.00
+     • Weight Placement Pen.: 2119.00
+   📈 Total Score (Lower is Better):  1.232
+
+📦 Stack BEFORE placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+📦 Stack AFTER placement at Block 0, Bay 0, Stack 2, Tier 1:
+   ▪ Tier 1 → I0005    | Import  | FortyFoot  | 2119.0 kg gross
+   ▪ Tier 2 → C0021    | Import  | FortyFoot  | 2221.0 kg gross
+
+Process finished with exit code 0

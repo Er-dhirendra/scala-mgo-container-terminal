@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ScalaCompilerConfiguration">
+    <option name="separateProdTestSources" value="true" />
+    <profile name="sbt 1" modules="scala-mgo-container-terminal,scala-mgo-container-terminal.main,scala-mgo-container-terminal.test" />
+  </component>
+</project>
